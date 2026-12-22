@@ -108,10 +108,28 @@ unsafe extern "system" fn message(w: HWND, m: u32, a: WPARAM, b: LPARAM) -> LRES
                 paint(w);
                 0
             }
+            // Asked to close from outside (`taskkill`): that is meant for the game.
+            WM_CLOSE => {
+                EnumWindows(Some(close_others), w as LPARAM);
+                0
+            }
             WM_NCHITTEST => HTTRANSPARENT as LRESULT,
             _ => DefWindowProcW(w, m, a, b),
         }
     }
+}
+
+/// Passes a close request on to this process's other windows on screen.
+unsafe extern "system" fn close_others(w: HWND, panel: LPARAM) -> i32 {
+    let mut owner = 0;
+    // SAFETY: plain calls on a window Windows names.
+    unsafe {
+        GetWindowThreadProcessId(w, &mut owner);
+        if w as LPARAM != panel && owner == GetCurrentProcessId() && IsWindowVisible(w) != 0 {
+            PostMessageW(w, WM_CLOSE, 0, 0);
+        }
+    }
+    1
 }
 
 unsafe fn font() -> (HFONT, i32, i32) {
@@ -119,8 +137,8 @@ unsafe fn font() -> (HFONT, i32, i32) {
     unsafe {
         static FONT: std::sync::OnceLock<(usize, i32, i32)> = std::sync::OnceLock::new();
         let f = *FONT.get_or_init(|| {
-            // Sized by the screen: 18 px at 1080 lines.
-            let px = (GetSystemMetrics(SM_CYSCREEN) / 60).clamp(14, 48);
+            // Sized by the screen: 14 px at 1080 lines.
+            let px = (GetSystemMetrics(SM_CYSCREEN) / 75).clamp(12, 40);
             let face: Vec<u16> = "Consolas\0".encode_utf16().collect();
             let f = CreateFontW(-px, 0, 0, 0, 400, 0, 0, 0, u32::from(DEFAULT_CHARSET), 0, 0, u32::from(CLEARTYPE_QUALITY), 0, face.as_ptr());
             let dc = GetDC(std::ptr::null_mut());
@@ -212,5 +230,45 @@ mod tests {
         assert_eq!(style("~dim").2, "dim");
         assert_eq!(style(" plain").2, " plain");
         assert_eq!(style("").2, "");
+    }
+
+    /// A close request from outside may land on the panel: the game's window
+    /// gets it, and the panel stays.
+    #[test]
+    fn a_close_request_goes_to_the_games_window() {
+        static CLOSED: AtomicUsize = AtomicUsize::new(0);
+        unsafe extern "system" fn game(w: HWND, m: u32, a: WPARAM, b: LPARAM) -> LRESULT {
+            if m == WM_CLOSE {
+                CLOSED.fetch_add(1, Ordering::Relaxed);
+                return 0;
+            }
+            // SAFETY: our own window.
+            unsafe { DefWindowProcW(w, m, a, b) }
+        }
+        let class: Vec<u16> = "test-game\0".encode_utf16().collect();
+        // SAFETY: windows of this test.
+        unsafe {
+            let module = GetModuleHandleW(std::ptr::null());
+            let c = WNDCLASSW { lpfnWndProc: Some(game), hInstance: module, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
+            RegisterClassW(&c);
+            let none = std::ptr::null_mut();
+            let style = WS_POPUP | WS_VISIBLE;
+            assert!(!CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, class.as_ptr(), class.as_ptr(), style, 0, 0, 1, 1, none, none, module, std::ptr::null()).is_null());
+            show("#a menu");
+            let start = std::time::Instant::now();
+            while CLOSED.load(Ordering::Relaxed) == 0 && start.elapsed().as_secs() < 5 {
+                let panel = WINDOW.load(Ordering::Acquire);
+                if panel != 0 {
+                    PostMessageW(panel as HWND, WM_CLOSE, 0, 0);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                let mut m = std::mem::zeroed();
+                while PeekMessageW(&mut m, none, 0, 0, PM_REMOVE) != 0 {
+                    DispatchMessageW(&m);
+                }
+            }
+            assert!(CLOSED.load(Ordering::Relaxed) > 0);
+            assert!(IsWindow(WINDOW.load(Ordering::Acquire) as HWND) != 0);
+        }
     }
 }

@@ -21,7 +21,7 @@ To uninstall, delete `xinput1_4.dll`. To drop one mod, delete its DLL.
 
 **If there is already an `xinput1_4.dll` in that folder**, it belongs to another mod. Don't overwrite it. Rename it to `xinput1_4_next.dll` and then copy this one in. The host passes the controller calls on to it, so both keep working.
 
-> **Status:** new. The host has its own tests, but it has not been through a full session in the game yet, so there is no ready-made download.
+> **Status:** new. Loading mods, hooks, hotkeys and menus have been tried in the game, on one PC and one vodka build. There is no ready-made download yet.
 
 Game version 1.0.2.1 only. On any other version the host loads no mods and says so in `host.log`.
 
