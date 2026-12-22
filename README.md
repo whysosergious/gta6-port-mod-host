@@ -21,7 +21,7 @@ To uninstall, delete `xinput1_4.dll`. To drop one mod, delete its DLL.
 
 **If there is already an `xinput1_4.dll` in that folder**, it belongs to another mod. Don't overwrite it. Rename it to `xinput1_4_next.dll` and then copy this one in. The host passes the controller calls on to it, so both keep working.
 
-> **Status:** new. Loading mods, hooks, hotkeys and menus have been tried in the game, on one PC and one custom build of vodka. It should work with any vodka or larp build that starts the game the same way, but the others have not been tried. If it does nothing for you, open an issue with your build and `middleware\host.log`.
+> **Status:** new. Loading mods, hooks, hotkeys and menus have been tried in the game, on one PC and one custom build of vodka. Going by their source, current vodka, larp, Amer and Bandaid start the game the same way and should work, but they have not been tried. LarpMoreBetter 0.7.0 loads its controller library differently, so the host probably does nothing there. If it does nothing for you, open an issue with your build and `middleware\host.log`.
 
 Game version 1.0.2.1 only. On any other version the host loads no mods and says so in `host.log`.
 
