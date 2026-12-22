@@ -15,12 +15,12 @@ fn main() {
         "XInputGetBatteryInformation=host_battery,@7",
         "XInputGetKeystroke=host_keystroke,@8",
         "XInputGetAudioDeviceIds=host_audio_ids,@10",
-        "host_100,@100,NONAME",
-        "host_101,@101,NONAME",
-        "host_102,@102,NONAME",
-        "host_103,@103,NONAME",
-        "host_104,@104,NONAME",
-        "host_108,@108,NONAME",
+        "xinput_100=host_100,@100,NONAME",
+        "xinput_101=host_101,@101,NONAME",
+        "xinput_102=host_102,@102,NONAME",
+        "xinput_103=host_103,@103,NONAME",
+        "xinput_104=host_104,@104,NONAME",
+        "xinput_108=host_108,@108,NONAME",
     ] {
         println!("cargo:rustc-cdylib-link-arg=/EXPORT:{e}");
     }
